@@ -218,7 +218,7 @@ fn draw_header(frame: &mut Frame, area: Rect, state: &AppViewState<'_>) {
         Span::styled(" tui", Style::default().fg(theme.muted)),
     ];
     if engine.combo >= 15 && !engine.finished {
-        let flame = if ((state.anim_clock * 10.0) as usize) % 2 == 0 {
+        let flame = if ((state.anim_clock * 10.0) as usize).is_multiple_of(2) {
             " ~*"
         } else {
             " *~"
@@ -668,7 +668,7 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
         )),
     ];
     if state.last_is_pb {
-        let sparkle = if ((state.anim_clock * 6.0) as usize) % 2 == 0 {
+        let sparkle = if ((state.anim_clock * 6.0) as usize).is_multiple_of(2) {
             "✦ NEW PB ✦"
         } else {
             "⋆ NEW PB ⋆"

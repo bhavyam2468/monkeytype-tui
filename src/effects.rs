@@ -370,7 +370,7 @@ pub fn monkey_mascot(
     }
 
     if !started {
-        if tick % 18 == 0 {
+        if tick.is_multiple_of(18) {
             return ["  (-.-)   ", "  /( )\\   ", "  [===]   "];
         }
         return ["  (o.o)   ", "  /( )\\   ", "  [===]   "];

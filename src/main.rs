@@ -41,18 +41,25 @@ enum CliMode {
     about = "A fast, minimalist terminal typing test with cursor animations and DMS theme sync"
 )]
 struct Cli {
+    /// Test mode
     #[arg(short, long, value_enum, default_value_t = CliMode::Time)]
     mode: CliMode,
-    #[arg(short, long, default_value_t = 30)]
+    /// Test length in seconds for time mode (15, 30, 60, 120)
+    #[arg(short, long, default_value_t = 30, value_parser = parse_time)]
     time: u64,
-    #[arg(short, long, default_value_t = 25)]
+    /// Word count for words mode (10, 25, 50, 100)
+    #[arg(short, long, default_value_t = 25, value_parser = parse_words)]
     words: usize,
+    /// Add punctuation and capitals (time and words modes)
     #[arg(short, long)]
     punctuation: bool,
+    /// Mix in numbers (time and words modes)
     #[arg(short, long)]
     numbers: bool,
+    /// Color theme: dms_sync, serika_dark, catppuccin, dracula, nord, gruvbox, matrix
     #[arg(long, default_value = "dms_sync")]
     theme: String,
+    /// Print personal bests and exit
     #[arg(long)]
     stats: bool,
 }
@@ -77,11 +84,25 @@ fn main() -> io::Result<()> {
     // If double-clicked from a GUI file manager (no TTY attached), auto-launch inside a terminal
     if (!io::stdin().is_terminal() || !io::stdout().is_terminal())
         && env::var_os("MONKEYTYPE_TUI_SPAWNED").is_none()
+        && try_relaunch_in_terminal()
     {
-        if try_relaunch_in_terminal() {
-            return Ok(());
-        }
+        return Ok(());
     }
+    if !io::stdout().is_terminal() {
+        eprintln!("monkeytype-tui needs an interactive terminal (stdout is not a TTY)");
+        std::process::exit(1);
+    }
+
+    let themes = build_theme_list();
+    let Some(initial_theme_idx) = find_theme_index(&themes, &cli.theme) else {
+        let names: Vec<&str> = themes.iter().map(|t| t.name.as_ref()).collect();
+        eprintln!(
+            "unknown theme '{}'. available: {}",
+            cli.theme,
+            names.join(", ")
+        );
+        std::process::exit(2);
+    };
 
     let config = TestConfig {
         mode: match cli.mode {
@@ -89,19 +110,20 @@ fn main() -> io::Result<()> {
             CliMode::Words => Mode::Words,
             CliMode::Quote => Mode::Quote,
         },
-        duration_secs: if TIME_OPTIONS.contains(&cli.time) {
-            cli.time
-        } else {
-            30
-        },
-        word_count: if WORD_OPTIONS.contains(&cli.words) {
-            cli.words
-        } else {
-            25
-        },
+        duration_secs: cli.time,
+        word_count: cli.words,
         punctuation: cli.punctuation,
         numbers: cli.numbers,
     };
+
+    // Put the terminal back if anything panics, otherwise the shell is left
+    // in raw mode on the alternate screen and the panic message is lost.
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let _ = disable_raw_mode();
+        let _ = execute!(io::stdout(), LeaveAlternateScreen, crossterm::cursor::Show);
+        default_hook(info);
+    }));
 
     enable_raw_mode()?;
     let mut stdout = io::stdout();
@@ -109,8 +131,6 @@ fn main() -> io::Result<()> {
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
 
-    let themes = build_theme_list();
-    let initial_theme_idx = find_theme_index(&themes, &cli.theme);
     let res = run_app(&mut terminal, config, themes, initial_theme_idx);
 
     disable_raw_mode()?;
@@ -120,8 +140,36 @@ fn main() -> io::Result<()> {
     res
 }
 
+fn parse_time(s: &str) -> Result<u64, String> {
+    let v: u64 = s.parse().map_err(|_| format!("'{s}' is not a number"))?;
+    if TIME_OPTIONS.contains(&v) {
+        Ok(v)
+    } else {
+        Err(format!("must be one of {TIME_OPTIONS:?}"))
+    }
+}
+
+fn parse_words(s: &str) -> Result<usize, String> {
+    let v: usize = s.parse().map_err(|_| format!("'{s}' is not a number"))?;
+    if WORD_OPTIONS.contains(&v) {
+        Ok(v)
+    } else {
+        Err(format!("must be one of {WORD_OPTIONS:?}"))
+    }
+}
+
 #[cfg(unix)]
 fn try_relaunch_in_terminal() -> bool {
+    // Only try to open a terminal window when there is a graphical session.
+    // Without this, running over ssh or with output piped would spawn a
+    // terminal that can't open (or open one on someone else's screen) and
+    // exit silently.
+    if cfg!(target_os = "linux")
+        && env::var_os("DISPLAY").is_none()
+        && env::var_os("WAYLAND_DISPLAY").is_none()
+    {
+        return false;
+    }
     let Ok(exe) = env::current_exe() else {
         return false;
     };
@@ -271,18 +319,19 @@ fn run_app(
             themes[theme_idx].clone()
         };
 
-        if engine.tick(dt) || (engine.finished && !recorded_current) {
-            if engine.finished && !recorded_current {
-                let res = engine.result();
-                last_is_pb = record_result(&res, None);
-                stats = load_stats(None);
-                last_result = Some(res);
-                result_shown_at = Some(Instant::now());
-                recorded_current = true;
-                config_mode = false;
-                if last_is_pb && settings.combo_aura {
-                    effects.spawn_pb_confetti(area.width, area.height);
-                }
+        // A test can end here (time ran out) or in the key handler below (last
+        // word typed). Either way it gets recorded once, before the next draw.
+        engine.tick(dt);
+        if engine.finished && !recorded_current {
+            let res = engine.result();
+            last_is_pb = record_result(&res, None);
+            stats = load_stats(None);
+            last_result = Some(res);
+            result_shown_at = Some(Instant::now());
+            recorded_current = true;
+            config_mode = false;
+            if last_is_pb && settings.combo_aura {
+                effects.spawn_pb_confetti(area.width, area.height);
             }
         }
 
@@ -495,17 +544,6 @@ fn run_app(
                                 effects.trigger_keystroke(pre_x, pre_y, !clean, clean, &settings);
                             }
                             CharOutcome::Ignored => {}
-                        }
-                        if engine.finished && !recorded_current {
-                            let res = engine.result();
-                            last_is_pb = record_result(&res, None);
-                            stats = load_stats(None);
-                            last_result = Some(res);
-                            result_shown_at = Some(Instant::now());
-                            recorded_current = true;
-                            if last_is_pb && settings.combo_aura {
-                                effects.spawn_pb_confetti(area.width, area.height);
-                            }
                         }
                     }
                     _ => {}

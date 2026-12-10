@@ -27,8 +27,8 @@ pub const QUOTES: &[(&str, &str)] = &[
         "Steve Jobs",
     ),
     (
-        "Simplicity is the soul of efficiency. Clean code always looks like it was written by someone who cares.",
-        "Austin Freeman & Robert C. Martin",
+        "Clean code always looks like it was written by someone who cares.",
+        "Michael Feathers",
     ),
     (
         "Programs must be written for people to read, and only incidentally for machines to execute.",

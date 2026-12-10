@@ -393,8 +393,8 @@ impl TypingEngine {
             let typed = &self.typed_words[i];
             // In time mode the word under the caret when the clock runs out was
             // never submitted, so its untyped tail is not "missed".
-            let is_completed = i < self.current_word_idx
-                || (self.finished && self.config.mode != Mode::Time);
+            let is_completed =
+                i < self.current_word_idx || (self.finished && self.config.mode != Mode::Time);
 
             if typed.is_empty() && !is_completed {
                 continue;
