@@ -190,14 +190,18 @@ pub fn build_theme_list() -> Vec<Theme> {
     list
 }
 
-pub fn find_theme_index(themes: &[Theme], name: &str) -> usize {
+/// Returns the index of the named theme, or None if no such theme exists.
+/// `dms`/`dms_sync` falls back to the first theme when DMS colors aren't present.
+pub fn find_theme_index(themes: &[Theme], name: &str) -> Option<usize> {
     if name == "dms" || name == "dms_sync" {
-        return themes
-            .iter()
-            .position(|t| t.name == "dms_sync")
-            .unwrap_or(0);
+        return Some(
+            themes
+                .iter()
+                .position(|t| t.name == "dms_sync")
+                .unwrap_or(0),
+        );
     }
-    themes.iter().position(|t| t.name == name).unwrap_or(0)
+    themes.iter().position(|t| t.name == name)
 }
 
 pub fn lerp_color(a: Color, b: Color, t: f32) -> Color {

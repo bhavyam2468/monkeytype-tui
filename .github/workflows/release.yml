@@ -60,16 +60,18 @@ jobs:
           files: dist/monkeytype-tui-windows-x86_64.exe
 
   build-macos:
+    # Both targets build on an Apple Silicon runner; x86_64 is a plain
+    # cross-compile. macos-13 (Intel) runners are gone, so that job used to
+    # sit queued for 24h and get cancelled, taking the arm64 build with it.
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - os: macos-14
-            target: aarch64-apple-darwin
+          - target: aarch64-apple-darwin
             asset: monkeytype-tui-macos-arm64
-          - os: macos-13
-            target: x86_64-apple-darwin
+          - target: x86_64-apple-darwin
             asset: monkeytype-tui-macos-x86_64
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

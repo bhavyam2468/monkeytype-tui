@@ -320,11 +320,7 @@ impl CursorEffects {
             }
         }
         if best_strength > 0.03 {
-            let base = if self
-                .error_flash_until
-                .map(|t| now < t)
-                .unwrap_or(false)
-            {
+            let base = if self.error_flash_until.map(|t| now < t).unwrap_or(false) {
                 theme.error
             } else {
                 theme.accent
@@ -374,7 +370,7 @@ pub fn monkey_mascot(
     }
 
     if !started {
-        if tick % 18 == 0 {
+        if tick.is_multiple_of(18) {
             return ["  (-.-)   ", "  /( )\\   ", "  [===]   "];
         }
         return ["  (o.o)   ", "  /( )\\   ", "  [===]   "];

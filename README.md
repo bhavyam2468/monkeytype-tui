@@ -1,112 +1,32 @@
 <div align="center">
-  <img src="assets/icon.png" alt="Monkeytype TUI Icon" width="112" height="112" />
+  <img src="assets/icon.png" alt="monkeytype-tui icon" width="112" height="112" />
   <h1>monkeytype-tui</h1>
-  <p>A fast, minimalist terminal typing test with native Kitty cursor trail support, ASCII animations, and live DMS theme sync.</p>
-
-  <p>
-    <a href="https://github.com/bhavyam2468/monkeytype-tui/releases/latest">
-      <img src="https://img.shields.io/github/v/release/bhavyam2468/monkeytype-tui?style=flat-square&color=e2b714" alt="Release" />
-    </a>
-    <a href="https://github.com/bhavyam2468/monkeytype-tui/blob/main/LICENSE">
-      <img src="https://img.shields.io/github/license/bhavyam2468/monkeytype-tui?style=flat-square&color=c4c2ee" alt="License" />
-    </a>
-    <img src="https://img.shields.io/badge/built%20with-Rust-dea584?style=flat-square&logo=rust" alt="Built with Rust" />
-    <img src="https://img.shields.io/badge/platform-Linux-323437?style=flat-square&logo=linux&logoColor=white" alt="Linux" />
-    <a href="https://github.com/bhavyam2468/monkeytype-tui/actions/workflows/release.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/bhavyam2468/monkeytype-tui/release.yml?style=flat-square&label=build" alt="Build Status" />
-    </a>
-  </p>
 </div>
 
----
+A Monkeytype-style typing test that runs in your terminal. I wanted the monkeytype feel without opening a browser, and I wanted Kitty's `cursor_trail` to actually follow the caret while I type, so the app moves the real terminal cursor instead of drawing a fake one.
 
-## Features
+![typing test in progress](assets/typing.png)
 
-- **Authentic Typing Modes**: `time` (15s, 30s, 60s, 120s), `words` (10, 25, 50, 100), and `quote` mode with optional `@ punct` and `# nums` modifiers.
-- **Native Kitty Cursor Trail Support**: Positions the real terminal hardware cursor on every keystroke and line wrap so Kitty's GPU `cursor_trail` works natively inside the app. Includes an optional software RGB trail (`Ctrl+L`) for other terminals.
-- **60 FPS Animations & Effects (All Toggleable in Settings)**:
-  - **Line Scroll Fade**: Smoothly fades in newly revealed lines as the 3-line viewport advances.
-  - **Pace Caret (Ghost Racer)**: Dimmed ghost cursor moving at your personal best WPM so you can race your own PB live.
-  - **Restart Scramble**: Brief glitch-decode sweep across newly generated words on restart.
-  - **Combo Aura & PB Confetti**: Breathing streak progress bar at 25x+ combos and gentle ASCII confetti rain on new personal bests.
-  - **Typo Micro-Shake**: Tactile 1-cell horizontal nudge on missed keystrokes.
-  - **Smooth Theme Cross-Fade**: RGB interpolation when switching themes (`F2`) or when DMS updates your system palette.
-  - **ASCII Mascot, Word Sparks & Keystroke Wave**: Reactive typing mascot, floating sparks, and live equalizer wave.
-  - Press **`F3`** (or select `settings` in the `Esc` bar) to toggle any effect individually or switch to Zen mode (`n`). Settings persist in `~/.local/share/monkeytype-tui/settings.json`.
-- **Centered Results Dashboard**: Animated WPM and accuracy count-up, full-width interpolated WPM-over-time chart with error markers, raw WPM, consistency, max combo, and character breakdown (`correct/incorrect/extra/missed`).
-- **Live DMS Theme Sync**: Automatically reads `~/.cache/dms/dms-colors.json` from DankMaterialShell (dark and light mode) and hot-reloads colors when your system theme changes.
-- **Built-in Color Themes**: `dms_sync`, `serika_dark`, `catppuccin`, `dracula`, `nord`, `gruvbox`, and `matrix`.
-- **Local Stats & Personal Bests**: Saves completed tests, personal bests per mode, and recent history in `~/.local/share/monkeytype-tui/stats.json`.
+It has the usual modes (time, words, quote) with optional punctuation and numbers, a results screen with a WPM chart, personal bests, a few themes, and some small animations you can turn off one by one. If you use DankMaterialShell it picks up your wallpaper colors and follows them live.
 
----
+![results screen](assets/results.png)
 
-## Quick Run (No Install Required)
+## Install
 
-Download a single runnable binary or AppImage from the [Releases](https://github.com/bhavyam2468/monkeytype-tui/releases/latest) page and run it immediately. When double-clicked from a Linux file manager, the binary automatically opens inside your terminal emulator (`$TERMINAL`, Kitty, Ghostty, Alacritty, WezTerm, Foot, GNOME Terminal, Konsole, or XTerm).
-
-### Direct Standalone Binary (Linux Static, Works on Any Distro)
+Grab a binary from the [releases page](https://github.com/bhavyam2468/monkeytype-tui/releases/latest). The static Linux build works on any distro:
 
 ```bash
-curl -fsSL https://github.com/bhavyam2468/monkeytype-tui/releases/latest/download/monkeytype-tui-linux-x86_64-static -o monkeytype-tui
+curl -fsSL -o monkeytype-tui \
+  https://github.com/bhavyam2468/monkeytype-tui/releases/latest/download/monkeytype-tui-linux-x86_64-static
 chmod +x monkeytype-tui
 ./monkeytype-tui
 ```
 
-You can also double-click `monkeytype-tui-linux-x86_64-static` (or `monkeytype-tui-linux-x86_64`) directly from your file manager.
+Releases also have an AppImage, a `.deb`, an `.rpm`, an Arch `.pkg.tar.zst`, a tarball and a Windows `.exe`. There's no macOS binary in v0.2.1 (the CI job for it was broken), so on a Mac build from source for now.
 
-### One-Click AppImage (Universal Linux)
+If you double-click the Linux binary or AppImage from a file manager, it opens itself in a terminal. It tries `$TERMINAL` first, then kitty, ghostty, alacritty, wezterm, foot, gnome-terminal, konsole, xfce4-terminal and xterm.
 
-```bash
-chmod +x monkeytype-tui-0.2.1-x86_64.AppImage
-./monkeytype-tui-0.2.1-x86_64.AppImage
-```
-
-Double-clicking the AppImage launches it in your terminal automatically.
-
-### Windows & macOS Direct Binaries
-
-- **Windows**: Download `monkeytype-tui-windows-x86_64.exe` and double-click to run (no install required).
-- **macOS**: Download `monkeytype-tui-macos-arm64` (Apple Silicon) or `monkeytype-tui-macos-x86_64` (Intel), run `chmod +x`, and execute.
-
----
-
-## System Packages
-
-### Debian / Ubuntu (`.deb`)
-
-```bash
-sudo apt install ./monkeytype-tui_0.2.1_amd64.deb
-monkeytype-tui
-```
-
-### Fedora / RHEL / openSUSE (`.rpm`)
-
-```bash
-sudo dnf install ./monkeytype-tui-0.2.1-1.*.x86_64.rpm
-monkeytype-tui
-```
-
-### Arch Linux (`.pkg.tar.zst` / `PKGBUILD`)
-
-```bash
-sudo pacman -U monkeytype-tui-0.2.1-1-x86_64.pkg.tar.zst
-```
-
-Or build locally from the included `PKGBUILD`:
-
-```bash
-cd packaging && makepkg -si
-```
-
-### Standalone Binary Tarball (`.tar.gz`)
-
-```bash
-tar -xzf monkeytype-tui-0.2.1-x86_64-linux.tar.gz
-cd monkeytype-tui-0.2.1-x86_64-linux
-./monkeytype-tui
-```
-
-### Build from Source (Cargo)
+To build it yourself you need Rust 1.87 or newer:
 
 ```bash
 git clone https://github.com/bhavyam2468/monkeytype-tui.git
@@ -115,27 +35,27 @@ cargo build --release
 ./target/release/monkeytype-tui
 ```
 
----
+Arch users can also run `makepkg -si` inside `packaging/`.
 
-## Keybindings
+## Keys
 
-| Key | Action |
+| Key | What it does |
 | :--- | :--- |
-| `Tab` | Instant restart with new words |
-| `Ctrl+R` | Repeat the same words |
-| `Ctrl+W` / `Ctrl+Backspace` | Delete current word |
-| `F2` / `Alt+T` | Cycle color theme |
-| `F3` | Open animation and visual settings modal |
-| `Ctrl+L` | Toggle software RGB cursor trail |
-| `Ctrl+K` | Cycle caret style (when software trail is active) |
-| `Esc` | Open or close config bar (`Left`/`Right` + `Enter`, `q` to quit) |
-| `Ctrl+C` | Quit immediately |
+| `Tab` | Restart with new words |
+| `Ctrl+R` | Restart with the same words |
+| `Ctrl+W`, `Ctrl+Backspace` | Delete the current word |
+| `F2`, `Alt+T` | Next theme |
+| `F3` | Animation settings |
+| `Ctrl+L` | Toggle the software cursor trail (for terminals that aren't Kitty) |
+| `Ctrl+K` | Change the software caret style |
+| `Esc` | Open the config bar (arrows to move, `Enter` to pick, `q` to quit) |
+| `Ctrl+C` | Quit |
 
-On the results screen: `Tab` / `Enter` starts a new test, `Ctrl+R` repeats the same words, `F2` cycles themes, `F3` opens settings, and `Esc` quits. Stray letter keystrokes are ignored so finishing mid-word never accidentally restarts or exits.
+On the results screen, `Tab` or `Enter` starts a new test, `Ctrl+R` repeats it and `Esc` quits. Other letters do nothing there, so finishing the last word with an extra keypress won't throw you into a new test.
 
----
+Backspace can go back into the previous word only if you got that word wrong, same as on monkeytype.
 
-## CLI Options
+## Options
 
 ```bash
 monkeytype-tui --mode words --words 50 --punctuation --numbers --theme catppuccin
@@ -143,24 +63,36 @@ monkeytype-tui --mode quote
 monkeytype-tui --stats
 ```
 
-| Flag | Description | Default |
+| Flag | Values | Default |
 | :--- | :--- | :--- |
-| `-m, --mode` | Test mode (`time`, `words`, `quote`) | `time` |
-| `-t, --time` | Duration in seconds (`15`, `30`, `60`, `120`) | `30` |
-| `-w, --words` | Word count (`10`, `25`, `50`, `100`) | `25` |
-| `-p, --punctuation` | Include punctuation | `false` |
-| `-n, --numbers` | Include numbers | `false` |
-| `--theme` | Theme name (`dms_sync`, `serika_dark`, `catppuccin`, `dracula`, `nord`, `gruvbox`, `matrix`) | `dms_sync` |
-| `--stats` | Print personal bests and exit | `false` |
+| `-m, --mode` | `time`, `words`, `quote` | `time` |
+| `-t, --time` | `15`, `30`, `60`, `120` | `30` |
+| `-w, --words` | `10`, `25`, `50`, `100` | `25` |
+| `-p, --punctuation` | adds punctuation and capitals | off |
+| `-n, --numbers` | mixes in numbers | off |
+| `--theme` | `dms_sync`, `serika_dark`, `catppuccin`, `dracula`, `nord`, `gruvbox`, `matrix` | `dms_sync` |
+| `--stats` | prints your personal bests and exits | |
 
----
+Everything except `--stats` can also be changed from the `Esc` bar while the app is running.
 
-## DankMaterialShell (DMS) Theme Sync
+## Animations
 
-When `~/.cache/dms/dms-colors.json` (or `$XDG_CACHE_HOME/dms/dms-colors.json`) is present, `monkeytype-tui` defaults to `dms_sync` and polls the file every second. Switching wallpapers or toggling dark/light mode in DMS updates the terminal palette live without restarting the app.
+![settings modal](assets/settings.png)
 
----
+`F3` opens a list of the effects: line fade when the text scrolls, a ghost caret that runs at your PB pace, a scramble effect on restart, a streak bar and PB confetti, a tiny shake on typos, theme cross-fades, sparks, the ASCII monkey in the corner, and a little equalizer under the text. `n` turns them all off, `a` turns them all back on.
+
+## DankMaterialShell colors
+
+If `~/.cache/dms/dms-colors.json` exists (or `$XDG_CACHE_HOME/dms/dms-colors.json`), the `dms_sync` theme uses its colors and is the default. The file is checked once a second, so changing your wallpaper or switching dark/light mode recolors the app without a restart. Without DMS the default falls back to `serika_dark`.
+
+## Where stuff is saved
+
+Settings and stats live in `~/.local/share/monkeytype-tui/` (or `$XDG_DATA_HOME/monkeytype-tui/`): `settings.json` for the animation toggles and `stats.json` for test count, personal bests and the last 100 results. PBs are kept per mode and length, and runs with punctuation or numbers get their own PB.
+
+## Rough edges
+
+The word list is the 200 most common English words and there are only eight quotes. The minimum terminal size is 52x16; below that you get a "too small" message instead of the test.
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+MIT, see [LICENSE](LICENSE).

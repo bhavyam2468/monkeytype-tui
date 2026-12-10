@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Monkeytype
-Comment=Minimalist terminal typing test with Kitty cursor trail and DMS theme sync
-Exec=kitty --class monkeytype-tui --title "Monkeytype" monkeytype-tui
+Comment=Terminal typing test
+Exec=monkeytype-tui
 Icon=monkeytype-tui
 Terminal=false
 Type=Application

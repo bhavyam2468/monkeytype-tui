@@ -63,14 +63,11 @@ pub fn wrap_words(engine: &TypingEngine, max_width: u16) -> Vec<Vec<WordPlacemen
     lines
 }
 
-pub fn compute_caret_screen_pos(
-    engine: &TypingEngine,
-    area: Rect,
-    x_nudge: i16,
-) -> (u16, u16) {
+pub fn compute_caret_screen_pos(engine: &TypingEngine, area: Rect, x_nudge: i16) -> (u16, u16) {
     let box_width = area.width.saturating_sub(10).clamp(36, 76);
     let base_x = area.x + area.width.saturating_sub(box_width) / 2;
-    let box_x = (base_x as i32 + x_nudge as i32).clamp(1, area.width.saturating_sub(2) as i32) as u16;
+    let box_x =
+        (base_x as i32 + x_nudge as i32).clamp(1, area.width.saturating_sub(2) as i32) as u16;
     let center_y = (area.y + area.height / 2).max(area.y + 7);
 
     let lines = wrap_words(engine, box_width);
@@ -78,7 +75,10 @@ pub fn compute_caret_screen_pos(
     let mut word_x = 0u16;
 
     for (li, line) in lines.iter().enumerate() {
-        if let Some(wp) = line.iter().find(|wp| wp.word_idx == engine.current_word_idx) {
+        if let Some(wp) = line
+            .iter()
+            .find(|wp| wp.word_idx == engine.current_word_idx)
+        {
             active_line = li;
             word_x = wp.x;
             break;
@@ -177,7 +177,12 @@ fn draw_header(frame: &mut Frame, area: Rect, state: &AppViewState<'_>) {
             Constraint::Min(20),
             Constraint::Length(28),
         ])
-        .split(Rect::new(area.x + 2, area.y + 1, area.width.saturating_sub(4), 3));
+        .split(Rect::new(
+            area.x + 2,
+            area.y + 1,
+            area.width.saturating_sub(4),
+            3,
+        ));
 
     if state.settings.mascot {
         let mascot_lines = monkey_mascot(
@@ -206,19 +211,23 @@ fn draw_header(frame: &mut Frame, area: Rect, state: &AppViewState<'_>) {
     let mut title_spans = vec![
         Span::styled(
             "monkeytype",
-            Style::default().fg(theme.accent).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(theme.accent)
+                .add_modifier(Modifier::BOLD),
         ),
         Span::styled(" tui", Style::default().fg(theme.muted)),
     ];
     if engine.combo >= 15 && !engine.finished {
-        let flame = if ((state.anim_clock * 10.0) as usize) % 2 == 0 {
+        let flame = if ((state.anim_clock * 10.0) as usize).is_multiple_of(2) {
             " ~*"
         } else {
             " *~"
         };
         title_spans.push(Span::styled(
             format!("  {flame} {}x streak", engine.combo),
-            Style::default().fg(theme.accent).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(theme.accent)
+                .add_modifier(Modifier::BOLD),
         ));
     }
     frame.render_widget(
@@ -273,13 +282,18 @@ fn draw_header(frame: &mut Frame, area: Rect, state: &AppViewState<'_>) {
     );
 
     if state.config_mode && !state.settings_open {
-        let hint = Paragraph::new("config: <-/-> move  Enter toggle  Esc/Tab resume  q quit")
+        let hint_w = area.width.saturating_sub(4);
+        let text = fit_hint(
+            &[
+                "config: <-/-> move  Enter toggle  Esc/Tab resume  q quit",
+                "<-/-> move  Enter toggle  Esc back  q quit",
+            ],
+            hint_w,
+        );
+        let hint = Paragraph::new(text)
             .alignment(Alignment::Center)
             .style(Style::default().fg(theme.text));
-        frame.render_widget(
-            hint,
-            Rect::new(area.x + 2, area.y + 5, area.width.saturating_sub(4), 1),
-        );
+        frame.render_widget(hint, Rect::new(area.x + 2, area.y + 5, hint_w, 1));
     }
 }
 
@@ -342,7 +356,11 @@ fn draw_typing(frame: &mut Frame, area: Rect, state: &mut AppViewState<'_>) {
                 engine.accuracy()
             )
         } else {
-            format!("{:.0} wpm   {:.0}% acc", engine.live_wpm(), engine.accuracy())
+            format!(
+                "{:.0} wpm   {:.0}% acc",
+                engine.live_wpm(),
+                engine.accuracy()
+            )
         }
     } else {
         "start typing...".to_string()
@@ -352,7 +370,9 @@ fn draw_typing(frame: &mut Frame, area: Rect, state: &mut AppViewState<'_>) {
     frame.render_widget(
         Paragraph::new(Span::styled(
             left_status,
-            Style::default().fg(theme.accent).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(theme.accent)
+                .add_modifier(Modifier::BOLD),
         )),
         status_rect,
     );
@@ -404,11 +424,7 @@ fn draw_typing(frame: &mut Frame, area: Rect, state: &mut AppViewState<'_>) {
     for row_off in 0..3u16 {
         let y = center_y + row_off;
         for x in box_x..(box_x + box_width) {
-            if let Some(trail_bg) =
-                state
-                    .effects
-                    .trail_bg_at(x, y, theme, settings.soft_trail)
-            {
+            if let Some(trail_bg) = state.effects.trail_bg_at(x, y, theme, settings.soft_trail) {
                 if let Some(cell) = buf.cell_mut((x, y)) {
                     cell.set_bg(trail_bg);
                 }
@@ -490,7 +506,10 @@ fn draw_typing(frame: &mut Frame, area: Rect, state: &mut AppViewState<'_>) {
     let cursor_y = center_y + 4;
     let footer_limit = area.y + area.height.saturating_sub(2);
 
-    if engine.config.mode == Mode::Quote && !engine.quote_author.is_empty() && cursor_y < footer_limit {
+    if engine.config.mode == Mode::Quote
+        && !engine.quote_author.is_empty()
+        && cursor_y < footer_limit
+    {
         frame.render_widget(
             Paragraph::new(format!("- {}", engine.quote_author))
                 .style(Style::default().fg(theme.muted)),
@@ -565,13 +584,7 @@ fn draw_word_cells(
     }
 }
 
-fn draw_caret(
-    buf: &mut Buffer,
-    x: u16,
-    y: u16,
-    effects: &CursorEffects,
-    theme: &Theme,
-) {
+fn draw_caret(buf: &mut Buffer, x: u16, y: u16, effects: &CursorEffects, theme: &Theme) {
     let caret_bg = effects.caret_color(theme);
     if let Some(cell) = buf.cell_mut((x, y)) {
         match effects.caret_style {
@@ -611,7 +624,11 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
         for p in &state.effects.confetti {
             let px = p.x.round() as u16;
             let py = p.y.round() as u16;
-            if px > area.x && px < area.x + area.width - 1 && py > area.y + 5 && py < area.y + area.height - 1 {
+            if px > area.x
+                && px < area.x + area.width - 1
+                && py > area.y + 5
+                && py < area.y + area.height - 1
+            {
                 if let Some(cell) = buf.cell_mut((px, py)) {
                     let mut tmp = [0u8; 4];
                     cell.set_symbol(p.ch.encode_utf8(&mut tmp));
@@ -621,6 +638,8 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
         }
     }
 
+    // On short terminals the details rows land below the screen; every Rect
+    // here is clipped to `area` because ratatui panics on out-of-buffer writes.
     let box_w = area.width.saturating_sub(8).min(78);
     let left_x = area.x + area.width.saturating_sub(box_w) / 2;
     let content_h = 14u16;
@@ -642,17 +661,21 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
         Line::from(Span::styled("wpm", Style::default().fg(theme.muted))),
         Line::from(Span::styled(
             format!("{wpm_shown:.0}"),
-            Style::default().fg(theme.accent).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(theme.accent)
+                .add_modifier(Modifier::BOLD),
         )),
         Line::from(""),
         Line::from(Span::styled("acc", Style::default().fg(theme.muted))),
         Line::from(Span::styled(
             format!("{acc_shown:.0}%"),
-            Style::default().fg(theme.accent).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(theme.accent)
+                .add_modifier(Modifier::BOLD),
         )),
     ];
     if state.last_is_pb {
-        let sparkle = if ((state.anim_clock * 6.0) as usize) % 2 == 0 {
+        let sparkle = if ((state.anim_clock * 6.0) as usize).is_multiple_of(2) {
             "✦ NEW PB ✦"
         } else {
             "⋆ NEW PB ⋆"
@@ -660,17 +683,28 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
         left_lines.push(Line::from(""));
         left_lines.push(Line::from(Span::styled(
             sparkle,
-            Style::default().fg(theme.accent).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(theme.accent)
+                .add_modifier(Modifier::BOLD),
         )));
     }
     frame.render_widget(
         Paragraph::new(left_lines).alignment(Alignment::Center),
-        Rect::new(left_x, top_y, left_col_w, 7),
+        Rect::new(left_x, top_y, left_col_w, 7).intersection(area),
     );
 
     let chart_x = left_x + left_col_w + gap;
     let chart_w = box_w.saturating_sub(left_col_w + gap);
-    draw_wpm_chart(frame.buffer_mut(), chart_x, top_y, chart_w, 7, res, reveal, theme);
+    draw_wpm_chart(
+        frame.buffer_mut(),
+        chart_x,
+        top_y,
+        chart_w,
+        7,
+        res,
+        reveal,
+        theme,
+    );
 
     let det_y = top_y + 9;
     let cols = [
@@ -690,7 +724,7 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
     let col_chunks = Layout::default()
         .direction(Direction::Horizontal)
         .constraints(vec![Constraint::Ratio(1, cols.len() as u32); cols.len()])
-        .split(Rect::new(left_x, det_y, box_w, 2));
+        .split(Rect::new(left_x, det_y, box_w, 2).intersection(area));
 
     for (chunk, (label, val)) in col_chunks.iter().zip(cols.iter()) {
         frame.render_widget(
@@ -703,12 +737,22 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
         );
     }
 
-    let actions = "[Tab / Enter] new test   [Ctrl+R] repeat   [F2] theme   [F3] settings   [Esc] quit";
+    // Use the full width: this line is longer than the results box and the
+    // "[Esc] quit" part used to get clipped.
+    let actions_w = area.width.saturating_sub(2);
+    let actions = fit_hint(
+        &[
+            "[Tab / Enter] new test   [Ctrl+R] repeat   [F2] theme   [F3] settings   [Esc] quit",
+            "[Tab] new test  [^R] repeat  [F2] theme  [F3] settings  [Esc] quit",
+            "[Tab] new  [^R] repeat  [Esc] quit",
+        ],
+        actions_w,
+    );
     frame.render_widget(
         Paragraph::new(actions)
             .alignment(Alignment::Center)
             .style(Style::default().fg(theme.muted)),
-        Rect::new(left_x, det_y + 4, box_w, 1),
+        Rect::new(area.x + 1, det_y + 4, actions_w, 1).intersection(area),
     );
 }
 
@@ -763,10 +807,16 @@ fn draw_settings_modal(frame: &mut Frame, area: Rect, state: &AppViewState<'_>) 
         format!(" {desc}"),
         Style::default().fg(theme.accent),
     )));
-    lines.push(Line::from(Span::styled(
-        " Up/Down: select | Space/Enter: toggle | a: all on | n: zen | Esc/F3: close",
-        Style::default().fg(theme.muted),
-    )));
+    // Two short lines: the old single line was wider than the modal and got cut off.
+    for hint in [
+        " Up/Down: select | Space/Enter: toggle",
+        " a: all on | n: zen (all off) | Esc/F3: close",
+    ] {
+        lines.push(Line::from(Span::styled(
+            hint,
+            Style::default().fg(theme.muted),
+        )));
+    }
 
     frame.render_widget(Paragraph::new(lines), inner);
 }
@@ -806,8 +856,8 @@ fn draw_wpm_chart(
             let hi = (lo + 1).min(n - 1);
             let frac = pos - lo as f64;
             let net = res.samples[lo].wpm + (res.samples[hi].wpm - res.samples[lo].wpm) * frac;
-            let raw =
-                res.samples[lo].raw_wpm + (res.samples[hi].raw_wpm - res.samples[lo].raw_wpm) * frac;
+            let raw = res.samples[lo].raw_wpm
+                + (res.samples[hi].raw_wpm - res.samples[lo].raw_wpm) * frac;
             net_series.push(net);
             raw_series.push(raw);
         }
@@ -877,11 +927,28 @@ fn draw_wpm_chart(
     }
 }
 
+/// Picks the first (longest) hint that fits in `width` columns.
+fn fit_hint(options: &[&'static str], width: u16) -> &'static str {
+    options
+        .iter()
+        .copied()
+        .find(|h| h.chars().count() <= width as usize)
+        .unwrap_or(options[options.len() - 1])
+}
+
 fn draw_footer(frame: &mut Frame, area: Rect, state: &AppViewState<'_>) {
     if state.engine.finished {
         return;
     }
-    let hint = "Tab: restart | Ctrl+R: repeat | Ctrl+W: del word | F2: theme | F3: settings | Esc: config";
+    let width = area.width.saturating_sub(2);
+    let hint = fit_hint(
+        &[
+            "Tab: restart | Ctrl+R: repeat | Ctrl+W: del word | F2: theme | F3: settings | Esc: config",
+            "Tab restart  ^R repeat  ^W del word  F2 theme  F3 settings  Esc config",
+            "Tab restart  F2 theme  F3 settings  Esc config",
+        ],
+        width,
+    );
     frame.render_widget(
         Paragraph::new(hint)
             .alignment(Alignment::Center)

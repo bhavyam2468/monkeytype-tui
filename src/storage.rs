@@ -66,16 +66,56 @@ impl AnimSettings {
 
     pub fn items(&self) -> [(&'static str, &'static str, bool); Self::COUNT] {
         [
-            ("Line Scroll Fade", "Smoothly fade incoming lines when scrolling", self.line_fade),
-            ("Pace Caret (Ghost)", "Race a dimmed ghost cursor at your PB WPM", self.pace_caret),
-            ("Restart Scramble", "Glitch-decode animation when starting fresh words", self.restart_scramble),
-            ("Combo Aura & Confetti", "Breathing streak bar and PB confetti rain", self.combo_aura),
-            ("Typo Micro-Shake", "Subtle 1-cell horizontal nudge on missed keys", self.typo_nudge),
-            ("Theme Cross-Fade", "Smooth RGB transition on F2 or DMS theme sync", self.theme_fade),
-            ("Word Sparks", "Floating ASCII sparkles on clean words and typos", self.sparks),
-            ("ASCII Mascot", "Reactive typing monkey mascot in the header", self.mascot),
-            ("Keystroke Wave", "Animated equalizer bar below the typing area", self.wave),
-            ("Software RGB Trail", "Extra cell-bg trail (off by default for Kitty)", self.soft_trail),
+            (
+                "Line Scroll Fade",
+                "Smoothly fade incoming lines when scrolling",
+                self.line_fade,
+            ),
+            (
+                "Pace Caret (Ghost)",
+                "Race a dimmed ghost cursor at your PB WPM",
+                self.pace_caret,
+            ),
+            (
+                "Restart Scramble",
+                "Glitch-decode animation when starting fresh words",
+                self.restart_scramble,
+            ),
+            (
+                "Combo Aura & Confetti",
+                "Breathing streak bar and PB confetti rain",
+                self.combo_aura,
+            ),
+            (
+                "Typo Micro-Shake",
+                "Subtle 1-cell horizontal nudge on missed keys",
+                self.typo_nudge,
+            ),
+            (
+                "Theme Cross-Fade",
+                "Smooth RGB transition on F2 or DMS theme sync",
+                self.theme_fade,
+            ),
+            (
+                "Word Sparks",
+                "Floating ASCII sparkles on clean words and typos",
+                self.sparks,
+            ),
+            (
+                "ASCII Mascot",
+                "Reactive typing monkey mascot in the header",
+                self.mascot,
+            ),
+            (
+                "Keystroke Wave",
+                "Animated equalizer bar below the typing area",
+                self.wave,
+            ),
+            (
+                "Software RGB Trail",
+                "Extra cell-bg trail (off by default for Kitty)",
+                self.soft_trail,
+            ),
         ]
     }
 
@@ -145,9 +185,7 @@ pub fn save_settings(settings: &AnimSettings) {
 pub fn default_stats_path() -> PathBuf {
     if let Ok(xdg) = env::var("XDG_DATA_HOME") {
         if !xdg.is_empty() {
-            return PathBuf::from(xdg)
-                .join("monkeytype-tui")
-                .join("stats.json");
+            return PathBuf::from(xdg).join("monkeytype-tui").join("stats.json");
         }
     }
     let home = env::var("HOME").unwrap_or_else(|_| ".".to_string());
