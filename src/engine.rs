@@ -203,7 +203,8 @@ impl TypingEngine {
             );
             let extra_len = more.len();
             self.words.extend(more);
-            self.typed_words.extend(std::iter::repeat_n(String::new(), extra_len));
+            self.typed_words
+                .extend(std::iter::repeat_n(String::new(), extra_len));
         }
     }
 
@@ -256,7 +257,8 @@ impl TypingEngine {
                 return CharOutcome::Ignored;
             }
             self.total_keystrokes += 1;
-            let clean = self.typed_words[self.current_word_idx] == self.words[self.current_word_idx];
+            let clean =
+                self.typed_words[self.current_word_idx] == self.words[self.current_word_idx];
             if clean {
                 self.correct_keystrokes += 1;
                 self.combo += 1;
@@ -427,7 +429,10 @@ impl TypingEngine {
             .map(|i| self.typed_words[i].chars().count())
             .sum::<usize>()
             + self.current_word_idx;
-        ((net_chars as f64 / 5.0) / mins, (typed_chars as f64 / 5.0) / mins)
+        (
+            (net_chars as f64 / 5.0) / mins,
+            (typed_chars as f64 / 5.0) / mins,
+        )
     }
 
     pub fn live_wpm(&self) -> f64 {

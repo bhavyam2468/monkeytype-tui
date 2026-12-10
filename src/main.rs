@@ -23,12 +23,8 @@ use crate::effects::CursorEffects;
 use crate::engine::{
     CharOutcome, Mode, TestConfig, TestResult, TypingEngine, TIME_OPTIONS, WORD_OPTIONS,
 };
-use crate::storage::{
-    load_settings, load_stats, record_result, save_settings, AnimSettings,
-};
-use crate::themes::{
-    build_theme_list, dms_colors_mtime, find_theme_index, load_dms_theme, Theme,
-};
+use crate::storage::{load_settings, load_stats, record_result, save_settings, AnimSettings};
+use crate::themes::{build_theme_list, dms_colors_mtime, find_theme_index, load_dms_theme, Theme};
 use crate::ui::{compute_caret_screen_pos, config_item_labels, draw, AppViewState};
 
 #[derive(Debug, Clone, Copy, ValueEnum)]

@@ -320,11 +320,7 @@ impl CursorEffects {
             }
         }
         if best_strength > 0.03 {
-            let base = if self
-                .error_flash_until
-                .map(|t| now < t)
-                .unwrap_or(false)
-            {
+            let base = if self.error_flash_until.map(|t| now < t).unwrap_or(false) {
                 theme.error
             } else {
                 theme.accent
