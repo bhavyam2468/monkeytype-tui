@@ -6,4 +6,4 @@
 *.pkg.tar.zst
 *.tar.gz
 pkg/
-src/pkg/
+/packaging/src/
