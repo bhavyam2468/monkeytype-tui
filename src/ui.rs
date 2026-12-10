@@ -282,13 +282,18 @@ fn draw_header(frame: &mut Frame, area: Rect, state: &AppViewState<'_>) {
     );
 
     if state.config_mode && !state.settings_open {
-        let hint = Paragraph::new("config: <-/-> move  Enter toggle  Esc/Tab resume  q quit")
+        let hint_w = area.width.saturating_sub(4);
+        let text = fit_hint(
+            &[
+                "config: <-/-> move  Enter toggle  Esc/Tab resume  q quit",
+                "<-/-> move  Enter toggle  Esc back  q quit",
+            ],
+            hint_w,
+        );
+        let hint = Paragraph::new(text)
             .alignment(Alignment::Center)
             .style(Style::default().fg(theme.text));
-        frame.render_widget(
-            hint,
-            Rect::new(area.x + 2, area.y + 5, area.width.saturating_sub(4), 1),
-        );
+        frame.render_widget(hint, Rect::new(area.x + 2, area.y + 5, hint_w, 1));
     }
 }
 
@@ -633,6 +638,8 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
         }
     }
 
+    // On short terminals the details rows land below the screen; every Rect
+    // here is clipped to `area` because ratatui panics on out-of-buffer writes.
     let box_w = area.width.saturating_sub(8).min(78);
     let left_x = area.x + area.width.saturating_sub(box_w) / 2;
     let content_h = 14u16;
@@ -683,7 +690,7 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
     }
     frame.render_widget(
         Paragraph::new(left_lines).alignment(Alignment::Center),
-        Rect::new(left_x, top_y, left_col_w, 7),
+        Rect::new(left_x, top_y, left_col_w, 7).intersection(area),
     );
 
     let chart_x = left_x + left_col_w + gap;
@@ -717,7 +724,7 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
     let col_chunks = Layout::default()
         .direction(Direction::Horizontal)
         .constraints(vec![Constraint::Ratio(1, cols.len() as u32); cols.len()])
-        .split(Rect::new(left_x, det_y, box_w, 2));
+        .split(Rect::new(left_x, det_y, box_w, 2).intersection(area));
 
     for (chunk, (label, val)) in col_chunks.iter().zip(cols.iter()) {
         frame.render_widget(
@@ -730,13 +737,22 @@ fn draw_results(frame: &mut Frame, area: Rect, state: &AppViewState<'_>, res: &T
         );
     }
 
-    let actions =
-        "[Tab / Enter] new test   [Ctrl+R] repeat   [F2] theme   [F3] settings   [Esc] quit";
+    // Use the full width: this line is longer than the results box and the
+    // "[Esc] quit" part used to get clipped.
+    let actions_w = area.width.saturating_sub(2);
+    let actions = fit_hint(
+        &[
+            "[Tab / Enter] new test   [Ctrl+R] repeat   [F2] theme   [F3] settings   [Esc] quit",
+            "[Tab] new test  [^R] repeat  [F2] theme  [F3] settings  [Esc] quit",
+            "[Tab] new  [^R] repeat  [Esc] quit",
+        ],
+        actions_w,
+    );
     frame.render_widget(
         Paragraph::new(actions)
             .alignment(Alignment::Center)
             .style(Style::default().fg(theme.muted)),
-        Rect::new(left_x, det_y + 4, box_w, 1),
+        Rect::new(area.x + 1, det_y + 4, actions_w, 1).intersection(area),
     );
 }
 
@@ -791,10 +807,16 @@ fn draw_settings_modal(frame: &mut Frame, area: Rect, state: &AppViewState<'_>) 
         format!(" {desc}"),
         Style::default().fg(theme.accent),
     )));
-    lines.push(Line::from(Span::styled(
-        " Up/Down: select | Space/Enter: toggle | a: all on | n: zen | Esc/F3: close",
-        Style::default().fg(theme.muted),
-    )));
+    // Two short lines: the old single line was wider than the modal and got cut off.
+    for hint in [
+        " Up/Down: select | Space/Enter: toggle",
+        " a: all on | n: zen (all off) | Esc/F3: close",
+    ] {
+        lines.push(Line::from(Span::styled(
+            hint,
+            Style::default().fg(theme.muted),
+        )));
+    }
 
     frame.render_widget(Paragraph::new(lines), inner);
 }
@@ -905,12 +927,28 @@ fn draw_wpm_chart(
     }
 }
 
+/// Picks the first (longest) hint that fits in `width` columns.
+fn fit_hint(options: &[&'static str], width: u16) -> &'static str {
+    options
+        .iter()
+        .copied()
+        .find(|h| h.chars().count() <= width as usize)
+        .unwrap_or(options[options.len() - 1])
+}
+
 fn draw_footer(frame: &mut Frame, area: Rect, state: &AppViewState<'_>) {
     if state.engine.finished {
         return;
     }
-    let hint =
-        "Tab: restart | Ctrl+R: repeat | Ctrl+W: del word | F2: theme | F3: settings | Esc: config";
+    let width = area.width.saturating_sub(2);
+    let hint = fit_hint(
+        &[
+            "Tab: restart | Ctrl+R: repeat | Ctrl+W: del word | F2: theme | F3: settings | Esc: config",
+            "Tab restart  ^R repeat  ^W del word  F2 theme  F3 settings  Esc config",
+            "Tab restart  F2 theme  F3 settings  Esc config",
+        ],
+        width,
+    );
     frame.render_widget(
         Paragraph::new(hint)
             .alignment(Alignment::Center)
