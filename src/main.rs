@@ -68,7 +68,7 @@ fn main() -> io::Result<()> {
             let mut entries: Vec<_> = stats.personal_bests.iter().collect();
             entries.sort_by(|a, b| a.0.cmp(b.0));
             for (k, v) in entries {
-                println!("  {:<12} {:>6.1} wpm  ({:.1}% acc)", k, v.wpm, v.accuracy);
+                println!("  {:<20} {:>6.1} wpm  ({:.1}% acc)", k, v.wpm, v.accuracy);
             }
         }
         return Ok(());

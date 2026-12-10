@@ -58,12 +58,22 @@ impl TestConfig {
         }
     }
 
+    /// Key used for personal bests. Punctuation and numbers get their own
+    /// suffix so a plain-words PB isn't compared against a punctuation run.
+    /// Plain keys are unchanged, so existing stats files keep working.
     pub fn pb_key(&self) -> String {
-        match self.mode {
+        let mut key = match self.mode {
             Mode::Time => format!("time:{}", self.duration_secs),
             Mode::Words => format!("words:{}", self.word_count),
-            Mode::Quote => "quote".to_string(),
+            Mode::Quote => return "quote".to_string(),
+        };
+        if self.punctuation {
+            key.push_str(":punct");
         }
+        if self.numbers {
+            key.push_str(":nums");
+        }
+        key
     }
 }
 
@@ -379,40 +389,47 @@ impl TypingEngine {
         };
 
         for i in 0..limit {
-            let target: Vec<char> = self.words[i].chars().collect();
-            let typed: Vec<char> = self.typed_words[i].chars().collect();
-            let is_completed = i < self.current_word_idx || self.finished;
+            let target = &self.words[i];
+            let typed = &self.typed_words[i];
+            // In time mode the word under the caret when the clock runs out was
+            // never submitted, so its untyped tail is not "missed".
+            let is_completed = i < self.current_word_idx
+                || (self.finished && self.config.mode != Mode::Time);
 
             if typed.is_empty() && !is_completed {
                 continue;
             }
 
+            let target_len = target.chars().count();
+            let mut typed_len = 0usize;
             let mut word_correct = true;
-            for (j, &ch) in typed.iter().enumerate() {
-                if j < target.len() {
-                    if ch == target[j] {
-                        correct += 1;
-                    } else {
+            let mut target_chars = target.chars();
+            for ch in typed.chars() {
+                typed_len += 1;
+                match target_chars.next() {
+                    Some(t) if t == ch => correct += 1,
+                    Some(_) => {
                         incorrect += 1;
                         word_correct = false;
                     }
-                } else {
-                    extra += 1;
-                    word_correct = false;
+                    None => {
+                        extra += 1;
+                        word_correct = false;
+                    }
                 }
             }
 
-            if is_completed && typed.len() < target.len() {
-                missed += target.len() - typed.len();
+            if is_completed && typed_len < target_len {
+                missed += target_len - typed_len;
                 word_correct = false;
             }
 
-            if i < self.current_word_idx {
-                if word_correct {
-                    net_chars += target.len() + 1;
+            if word_correct {
+                if i < self.current_word_idx {
+                    net_chars += target_len + 1;
+                } else {
+                    net_chars += typed_len;
                 }
-            } else if word_correct {
-                net_chars += typed.len();
             }
         }
 
@@ -488,5 +505,97 @@ impl TypingEngine {
             pb_key: self.config.pb_key(),
             quote_author: self.quote_author.clone(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn engine_with(mode: Mode, words: &[&str]) -> TypingEngine {
+        let mut e = TypingEngine::new(TestConfig {
+            mode,
+            ..TestConfig::default()
+        });
+        e.words = words.iter().map(|w| w.to_string()).collect();
+        e.reset(false);
+        e
+    }
+
+    fn type_str(e: &mut TypingEngine, s: &str) {
+        for ch in s.chars() {
+            e.handle_char(ch);
+        }
+    }
+
+    #[test]
+    fn time_mode_partial_last_word_is_not_missed() {
+        let mut e = engine_with(Mode::Time, &["hello", "world", "again"]);
+        type_str(&mut e, "hello wor");
+        e.tick(Duration::from_secs(1));
+        let live = e.live_wpm();
+        e.tick(Duration::from_secs(29));
+        assert!(e.finished);
+        let res = e.result();
+        assert_eq!(res.missed_chars, 0);
+        assert_eq!(res.correct_chars, 8);
+        // "hello " + "wor" = 9 net chars over 30s
+        assert!((res.wpm - 3.6).abs() < 0.05, "wpm was {}", res.wpm);
+        assert!(live > 0.0);
+    }
+
+    #[test]
+    fn words_mode_counts_missed_chars_on_skipped_words() {
+        let mut e = engine_with(Mode::Words, &["hello", "world"]);
+        type_str(&mut e, "hel ");
+        e.tick(Duration::from_secs(1));
+        type_str(&mut e, "wo ");
+        assert!(e.finished);
+        let res = e.result();
+        assert_eq!(res.missed_chars, 2 + 3);
+        assert_eq!(res.correct_chars, 5);
+    }
+
+    #[test]
+    fn words_mode_finishes_on_last_correct_char() {
+        let mut e = engine_with(Mode::Words, &["ab", "cd"]);
+        type_str(&mut e, "ab c");
+        assert!(!e.finished);
+        type_str(&mut e, "d");
+        assert!(e.finished);
+        let res = e.result();
+        assert_eq!(res.correct_chars, 4);
+        assert_eq!(res.missed_chars, 0);
+    }
+
+    #[test]
+    fn backspace_only_returns_to_wrong_previous_word() {
+        let mut e = engine_with(Mode::Words, &["ab", "cd", "ef"]);
+        type_str(&mut e, "ab ");
+        e.handle_backspace();
+        assert_eq!(e.current_word_idx, 1);
+        type_str(&mut e, "xx ");
+        e.handle_backspace();
+        assert_eq!(e.current_word_idx, 1);
+        assert_eq!(e.typed_words[1], "xx");
+    }
+
+    #[test]
+    fn extra_chars_are_capped() {
+        let mut e = engine_with(Mode::Words, &["a", "b"]);
+        type_str(&mut e, &"a".repeat(30));
+        assert_eq!(e.typed_words[0].chars().count(), 1 + MAX_EXTRA_CHARS);
+    }
+
+    #[test]
+    fn pb_key_separates_punctuation_and_numbers() {
+        let mut cfg = TestConfig::default();
+        assert_eq!(cfg.pb_key(), "time:30");
+        cfg.punctuation = true;
+        assert_eq!(cfg.pb_key(), "time:30:punct");
+        cfg.numbers = true;
+        assert_eq!(cfg.pb_key(), "time:30:punct:nums");
+        cfg.mode = Mode::Quote;
+        assert_eq!(cfg.pb_key(), "quote");
     }
 }
